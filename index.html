@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kulit Kerang Ajaib Simulator</title>
+<meta name="description" content="Punya pertanyaan hidup? Tanya kerang, tarik cincinnya, lalu terima nasibmu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://puja-kerang-ajaib.vercel.app/">
+<meta property="og:site_name" content="Puja Kerang Ajaib">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Puja Kerang Ajaib">
+<meta property="og:description" content="Punya pertanyaan hidup? Tanya kerang, tarik cincinnya, lalu terima nasibmu.">
+<meta property="og:image" content="https://puja-kerang-ajaib.vercel.app/icons/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kerang ajaib yang bersinar di dasar laut, dipuja dari kedua sisi">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;900&display=swap" rel="stylesheet">
@@ -319,6 +331,7 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+let lastPull = REST, creakUntil = 0;
 const layers = [...document.querySelectorAll('.layer')], clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -330,6 +343,12 @@ renderer.setAnimationLoop(() => {
     const length = pull.length() - windSpeed * dt;
     if (length <= REST) finish(); else pull.setLength(length);
   }
+
+  // Creak only while the cord is getting longer, with a short tail to bridge uneven pointer events.
+  const pulling = state === 'drag' || state === 'auto';
+  if (pulling && pull.length() - lastPull > 0.002) creakUntil = t + 0.15;
+  lastPull = pull.length();
+  window.conchUiSound?.stretch(pulling && t < creakUntil);
 
   if (!calm) {
     look.x += (pointer.x + Math.sin(t * 0.3) * 0.25 - look.x) * (1 - Math.exp(-4 * dt));

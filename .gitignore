@@ -3,3 +3,11 @@
 /static-assets-upload*.webp
 /previews/
 .claude/
+
+# Source images and leftovers the game does not load: local only
+/bg/animation sheet puja ajaib.jpeg
+/bg/Corner Kelp Against Magenta Sea.png
+/bg/Quiet Sage-Green Kelp Horizon.png
+/bg/Seven kelp clumps on magenta.png
+/bg/*-raw.png
+/original-conch.js

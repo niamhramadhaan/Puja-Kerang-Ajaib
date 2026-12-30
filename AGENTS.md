@@ -15,7 +15,7 @@ Double-click `start.bat`, or `python -m http.server 8000 --bind 127.0.0.1`. Open
 - `entry.js`: title screen and the bubble wipe into the game (skipped with `prefers-reduced-motion`).
 - `gimmicks.js`, `gimmicks.css`: pretend loading on buttons (`conchLoading`) and achievements (`AWARDS`, saved in `localStorage` under `kerang-pencapaian`).
 - `tokens.js`: question counter, ritual and joke shop. `voice-input.js`: speech recognition. `bg/current.js`: kelp movement.
-- `icons/`: title-screen logo and favicons (favicons are cropped to the shell), made from `raw audio/Logo and Favicon.jpeg`.
+- `icons/`: `og-image.jpg` (link preview; its tags in `index.html` hard-code https://puja-kerang-ajaib.vercel.app/), title-screen logo and favicons (favicons are cropped to the shell), made from `raw audio/Logo and Favicon.jpeg`.
 - `key-bg.bat`: turns magenta in `bg/mid-raw.png` and `bg/front-raw.png` into transparency, overwriting `mid.png` and `front.png`. Needs ffmpeg.
 - `static-assets-upload5387657123043768446.webp`: style reference only, not used by the page.
 

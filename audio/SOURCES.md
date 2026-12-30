@@ -17,5 +17,6 @@ All of the clips above are 24 kHz mono PCM WAV.
 Originals are in `raw audio/`. Trimmed, gain-adjusted and faded with ffmpeg, saved as MP3.
 
 - ritual-chant.mp3: "puja-kerang-ajaib-ulululu..." from 1.05 s, 6.0 s, +7 dB. The recharge ritual in `tokens.js` is timed to it.
+- rope-stretch.mp3: "Stretching Rope Sound Effect" from 0.38 s, 1.95 s, +12 dB easing to +6 dB, limited. Loops while the cord is being pulled longer.
 - bubble-wipe.mp3: "Spongebob Bubble Transition" from 0.26 s, 2.9 s, +10.5 dB.
 - title-aloha-oe.mp3: "SpongeBob Production Music Aloha Oe" from 0.17 s, 173.4 s, +4 dB. Loops on the title screen.

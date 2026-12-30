@@ -21,6 +21,7 @@ body > header,body > main{transition:opacity .65s ease,visibility .65s}
 
 /* A restrained camera-like push and staged arrival of the title. */
 body > .layer, #c{scale:1;transition:scale 1s cubic-bezier(.2,.75,.15,1)}
+#c{transition:scale 1s cubic-bezier(.2,.75,.15,1),filter .8s ease,--charge .4s ease}
 body.entry-open > .layer,body.entry-open #c{scale:1.065}
 @keyframes entry-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 #conch-entry .entry-logo,#conch-entry .entry-kicker{animation:entry-arrive .65s ease both}

@@ -6,7 +6,8 @@
     refill: 'audio/refill-bubbles.wav',
     ritual: 'audio/ritual-chant.mp3',
     wipe: 'audio/bubble-wipe.mp3',
-    music: 'audio/title-aloha-oe.mp3'
+    music: 'audio/title-aloha-oe.mp3',
+    stretch: 'audio/rope-stretch.mp3'
   };
   const players = {};
   const effects = {
@@ -42,6 +43,14 @@
     } catch {
       // A denied playback must never block the menu or refill.
     }
+  }
+  const rope = players.stretch;
+  if (rope) { rope.loop = true; rope.volume = .5; }
+  // Called every frame; it resumes where it stopped, so repeated pulls sound different.
+  function stretch(on) {
+    if (!rope || on !== rope.paused) return;
+    if (on) rope.play()?.catch(() => {});
+    else rope.pause();
   }
   const music = players.music;
   let onTitle = Boolean(music);
@@ -81,7 +90,7 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Musik & efek suara';
     const info = document.createElement('small');
-    info.append('Rekaman: el_boss, BMacZero, ristooooo1, mariethompson (Openverse / Freesound, CC0). Musik judul, puja, dan transisi gelembung: milik pemegang hak masing-masing. ');
+    info.append('Rekaman: el_boss, BMacZero, ristooooo1, mariethompson (Openverse / Freesound, CC0). Musik judul, puja, transisi gelembung, dan regangan tali: milik pemegang hak masing-masing. ');
     const source = document.createElement('a');
     source.href = 'audio/SOURCES.md';
     source.textContent = 'Sumber & lisensi';
@@ -93,5 +102,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addCredit, {once:true});
   else addCredit();
-  window.conchUiSound = Object.freeze({ play, stopMusic });
+  window.conchUiSound = Object.freeze({ play, stopMusic, stretch });
 })();
