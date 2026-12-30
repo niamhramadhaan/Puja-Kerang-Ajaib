@@ -8,6 +8,8 @@
 
 A silly browser toy with a 3D magic conch that answers life's biggest questions, usually unhelpfully, in Indonesian.
 
+### [▶ Play it now](https://puja-kerang-ajaib.vercel.app/)
+
 <img src="docs/bubble-wipe.gif" width="720" alt="The title screen is covered by rising bubbles, which clear to reveal the conch on the sea floor">
 
 </div>
@@ -145,7 +147,8 @@ One bubble is painted once, then stamped a few hundred times on a canvas. The bu
 ### Sound and voice
 
 - Browsers usually block sound until you click or press a key, so the title music keeps retrying until it is allowed.
-- The ritual is timed to its six-second chant.
+- The cord creaks only while it is being stretched, and goes quiet if you hold it still.
+- The ritual is timed to its six-second chant. The shell glows brighter with each question it refills.
 - Answers are read aloud only if your browser has an Indonesian voice. Otherwise they stay as text, because the wrong accent ruins the prophecy.
 
 ### Accessibility
@@ -192,6 +195,7 @@ Issues and pull requests are welcome. There are no automated tests, so please tr
 | Bubble and water effects | el_boss, BMacZero, ristooooo1, mariethompson | CC0, see [sources](audio/SOURCES.md) |
 | Shop icons | Based on [Lucide](https://lucide.dev/) | [ISC](CHECKOUT-ICONS.md) |
 | `title-aloha-oe.mp3`, `ritual-chant.mp3`, `bubble-wipe.mp3` | SpongeBob-related clips | Belong to their respective owners. No licence is granted here; replace them before reusing this project. |
+| `rope-stretch.mp3` | "Stretching Rope Sound Effect", original author not recorded | No licence is granted here; replace it before reusing this project |
 | Logo, backgrounds and character art | Fan art of *SpongeBob SquarePants* | The characters and designs belong to their owners, so no licence is granted here |
 
 This is an unofficial, non-commercial fan project. It is not affiliated with or endorsed by Nickelodeon, Paramount or the makers of *SpongeBob SquarePants*. If you own something here and want it removed, please open an issue.

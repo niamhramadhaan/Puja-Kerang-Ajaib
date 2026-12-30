@@ -186,3 +186,8 @@
 .shop-cancel{border:1px solid #9fc3a6;border-radius:10px;background:#304e42;color:#e6edd5;padding:.55rem 1.3rem .45rem}
 .shop-cancel:hover{background:#426252}
 @media(prefers-reduced-motion:reduce){.shop-spinner{animation:none;border-right-color:#e9f3bd;border-top-color:#d3e8a5}}
+/* The conch glows during the ritual, brighter with each refilled question. */
+@property --charge{syntax:"<number>";inherits:false;initial-value:0}
+#c.recharging{filter:brightness(calc(1.04 + var(--charge)*.03)) drop-shadow(0 0 calc(6px + var(--charge)*2px) #f6ffc4) drop-shadow(0 0 calc(12px + var(--charge)*5px) #a5ec8f);animation:conch-charge 1.04s ease-in-out infinite}
+@keyframes conch-charge{50%{filter:brightness(calc(1.1 + var(--charge)*.05)) drop-shadow(0 0 calc(9px + var(--charge)*3px) #f6ffc4) drop-shadow(0 0 calc(20px + var(--charge)*8px) #a5ec8f)}}
+@media(prefers-reduced-motion:reduce){#c.recharging{animation:none}}
