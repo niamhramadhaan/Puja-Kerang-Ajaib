@@ -1,0 +1,5 @@
+# Originals and references that belong to others, and outdated screenshots: local only
+/raw audio/
+/static-assets-upload*.webp
+/previews/
+.claude/

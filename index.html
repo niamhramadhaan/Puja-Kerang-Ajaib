@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kulit Kerang Ajaib Simulator</title>
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #14181a; --yellow: #f5d327; --foam: #f1ecf6; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #1b2a20; }
+  body { font: 600 1.125rem/1.3 Grandstander, "Comic Sans MS", cursive; color: var(--foam); }
+  .layer { position: fixed; inset: -5%; width: 110%; height: 110%; object-fit: cover; pointer-events: none; user-select: none; will-change: transform; }
+  canvas { position: fixed; inset: 0; touch-action: none; }
+  .ink { color: var(--foam); -webkit-text-stroke: .22em var(--ink); paint-order: stroke fill; }
+  header { position: fixed; top: 1.25rem; left: 1.5rem; pointer-events: none; }
+  h1 { font-size: clamp(1.5rem, 3.4vw, 2.6rem); font-weight: 900; line-height: 1; }
+  main { position: fixed; inset: auto 0 0; padding: 0 1rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1rem; pointer-events: none; }
+  #answer { min-height: 1.1em; font-size: clamp(2.5rem, 6vw, 4.25rem); font-weight: 900; line-height: 1.1; text-align: center; color: var(--yellow); text-wrap: balance; }
+  #answer.show { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes pop { from { transform: scale(.6) rotate(-3deg); opacity: 0; } }
+  form { display: flex; gap: .5rem; width: min(36rem, 100%); pointer-events: auto; }
+  input, button { font: inherit; color: var(--ink); border: 3px solid var(--ink); border-radius: .9rem; padding: .7rem 1rem .55rem; }
+  input { flex: 1; min-width: 0; background: var(--foam); }
+  input::placeholder { color: #5b5f68; }
+  button { background: var(--yellow); cursor: pointer; white-space: nowrap; }
+  button:hover { background: #ffe45c; }
+  button:active { transform: translateY(2px); }
+  button:disabled { background: #b9ae78; cursor: default; }
+  :focus-visible { outline: 3px solid var(--foam); outline-offset: 2px; }
+  small, small a { font-size: .75rem; color: var(--foam); }
+  small { pointer-events: auto; text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #answer.show { animation: none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="entry.css"><link rel="stylesheet" href="voice-input.css"><link rel="stylesheet" href="gimmicks.css">
+</head>
+<body class="entry-open entry-blocked">
+<img class="layer" data-depth="10" src="bg/back.png" alt="">
+<img class="layer" data-depth="26" src="bg/mid.png" alt="">
+<canvas id="c" aria-hidden="true"></canvas>
+<img class="layer" data-depth="70" src="bg/front.png" alt="">
+
+<script src="ui-sfx.js"></script>
+<script src="bg/current.js"></script>
+<header><h1 class="ink">Kulit Kerang Ajaib</h1></header>
+<main>
+  <p id="answer" class="ink" role="status"></p>
+  <form id="ask">
+    <input id="q" maxlength="120" autocomplete="off" aria-label="Pertanyaanmu" placeholder="Tanya, lalu tarik cincinnya">
+    <button type="submit">Tarik tali</button>
+  </form>
+  
+</main>
+
+<script src="tokens.js"></script><script src="voice-input.js"></script><script src="gimmicks.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const ANSWERS = ['Ya.', 'Tidak.', 'Tentu saja.', 'Kurasa tidak.', 'Mungkin suatu hari nanti.', 'Coba tanya lagi.', 'Tidak ada.', 'Tidak dua-duanya.'];
+const REST = 0.12, MIN_PULL = 0.6, MAX_PULL = 1.45;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const answerEl = document.getElementById('answer'), button = document.querySelector('#ask button[type=submit]'), canvas = document.getElementById('c');
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100), rig = new THREE.Group();
+scene.add(rig);
+
+const gltf = await new GLTFLoader().loadAsync('magic_conch_shell_spongebob_fan_art.glb');
+let source;
+gltf.scene.traverse(o => { if (o.isMesh) source = o; });
+
+// The GLB is one mesh. These index ranges are its ring + cord; the cord half is dropped and redrawn so it can stretch.
+const RING_RANGES = [[1134, 1554], [1656, 1680]];
+const pos = source.geometry.attributes.position, index = source.geometry.index.array, shellIdx = [], ringIdx = [];
+for (let i = 0; i < index.length; i += 3) {
+  const tri = [index[i], index[i + 1], index[i + 2]];
+  if (!RING_RANGES.some(([a, b]) => i >= a && i < b)) shellIdx.push(...tri);
+  else if (tri.every(v => pos.getX(v) + pos.getZ(v) > 125)) ringIdx.push(...tri);
+}
+console.assert(index.length === 2028 && ringIdx.length > 0, 'GLB changed: RING_RANGES no longer match');
+
+const part = (idx, origin) => {
+  const g = source.geometry.clone().setIndex(idx);
+  g.translate(-origin[0], -origin[1], -origin[2]).rotateX(-Math.PI / 2).scale(0.01, 0.01, 0.01); // z-up cm -> y-up units
+  return new THREE.Mesh(g, source.material);
+};
+const ring = part(ringIdx, [22, -11, 106]);
+const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8), new THREE.MeshBasicMaterial({ color: 0xe9e4c4 }));
+const shell = part(shellIdx, [0, 0, 0]);
+rig.add(shell, ring, cord);
+
+const socket = new THREE.Vector3(0.015, 0.79, 0.02), up = new THREE.Vector3(0, 1, 0);
+const ringAxis = new THREE.Vector3(23, 16, 9).normalize(); // knob -> ring centre, as modelled
+const pull = new THREE.Vector3(0, REST, 0);                 // cord vector, socket -> ring
+
+// ---------- pulling ----------
+let state = 'idle', asking = false, windSpeed = 1, lastAnswer, stopWind;
+const pointer = new THREE.Vector2(), look = new THREE.Vector2(), v = new THREE.Vector3();
+const orbit = new THREE.Vector2(), orbitTarget = new THREE.Vector2();
+const raycaster = new THREE.Raycaster(), localOrigin = new THREE.Vector3(), localPoint = new THREE.Vector3();
+let activePointer = null, orbitLastX = 0, orbitLastY = 0, ringStartX=0, ringStartY=0, ringMoved=false, ringVoiceDone=null;
+const clamp = THREE.MathUtils.clamp;
+function pickRay(e) {
+  camera.updateMatrixWorld();
+  rig.updateMatrixWorld(true);
+  raycaster.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
+  return raycaster;
+}
+const nearShell = e => pickRay(e).intersectObject(shell,false).length > 0;
+
+const toScreen = p => {
+  v.copy(p).applyMatrix4(rig.matrixWorld).project(camera);
+  return [(v.x + 1) * innerWidth / 2, (1 - v.y) * innerHeight / 2];
+};
+const nearRing = e => {
+  if (pickRay(e).intersectObject(ring,false).length) return true;
+  // A generous mobile hit zone around the actual projected ring centre.
+  const centre = pull.clone().setLength(pull.length()+0.25).add(socket);
+  const [x,y] = toScreen(centre);
+  const radius = e.pointerType === 'touch' ? 37 : 29;
+  return Math.hypot(e.clientX-x,e.clientY-y)<radius;
+};
+const dragTo = e => {
+  // Intersect the ring's local plane, not the world's z=0 plane: the
+  // same ring movement continues to work as the whole conch is rotated.
+  const ray = pickRay(e).ray;
+  localOrigin.copy(ray.origin);
+  rig.worldToLocal(localOrigin);
+  localPoint.copy(ray.origin).add(ray.direction);
+  rig.worldToLocal(localPoint).sub(localOrigin);
+  if (Math.abs(localPoint.z) < .08) return;
+  const hit = v.copy(localOrigin).addScaledVector(localPoint, (socket.z-localOrigin.z)/localPoint.z);
+  hit.sub(socket).setZ(0);
+  const length = hit.length() - 0.25;
+  if (length>0) pull.copy(hit).setLength(clamp(length,REST,MAX_PULL));
+};
+
+function release() {
+  asking = pull.length() >= MIN_PULL;
+  windSpeed = asking ? pull.length() / 1.3 : 3;
+  state = 'wind';
+  if (asking) stopWind = windSound();
+}
+
+let processTimer=null;
+function finish() {
+  pull.set(0, REST, 0);
+  if (!asking) {state='idle';window.conchTokens.finish(false);window.conchAwards.unlock('ragu');return}
+  stopWind?.();stopWind=null;asking=false;
+  if(ringVoiceDone&&window.conchVoice?.active()){
+    state='voice-wait';
+    ringVoiceDone.then(()=>{if(state==='voice-wait'){ringVoiceDone=null;processAnswer()}});
+  }else{ringVoiceDone=null;processAnswer()}
+}
+function processAnswer(){
+  state='processing';answerEl.classList.add('processing');
+  answerEl.innerHTML='<span class="answer-process">Memproses<span class="process-dot" aria-hidden="true"></span><span class="process-dot" aria-hidden="true"></span><span class="process-dot" aria-hidden="true"></span></span>';
+  processTimer=setTimeout(()=>{
+    if(state!=='processing')return;
+    processTimer=null;
+    const options=ANSWERS.filter(a=>a!==lastAnswer);
+    const chosen=options[Math.floor(Math.random()*options.length)];
+    // Synthesis is asynchronous. Keep the processing cue and token reservation
+    // until the voice actually starts, or the bounded text-only fallback wins.
+    speak(chosen,()=>{
+      if(state!=='processing')return;
+      state='idle';lastAnswer=chosen;
+      answerEl.classList.remove('processing');answerEl.textContent=chosen;
+      answerEl.classList.add('show');window.conchTokens.finish(true);window.conchAwards.answered(chosen,ANSWERS.length);
+    });
+  },1100);
+}
+function cancelPendingAnswer(){
+  cancelAnswerSpeech();
+  if(!['processing','drag','auto','wind','voice-wait'].includes(state))return;window.conchVoice?.cancelRing();ringVoiceDone=null;
+  clearTimeout(processTimer);processTimer=null;state='idle';asking=false;activePointer=null;
+  stopWind?.();stopWind=null;pull.set(0,REST,0);
+  answerEl.textContent='';answerEl.classList.remove('processing');window.conchTokens.finish(false);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPendingAnswer()});
+window.addEventListener('blur',cancelPendingAnswer);
+window.addEventListener('pagehide',cancelPendingAnswer);
+
+function start(next) {
+  if (document.body.classList.contains("entry-blocked") || window.conchVoice?.active() || !window.conchTokens.begin()) return false;
+  state = next;
+  button.disabled = true;
+  answerEl.textContent = '';
+  answerEl.classList.remove('show','processing');
+  cancelAnswerSpeech();
+  audio ??= new AudioContext();
+  audio.resume();
+  return true;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'idle' || activePointer !== null || !e.isPrimary || e.button !== 0 || document.body.classList.contains('entry-blocked')) return;
+  if (nearRing(e) && window.conchTokens.canAsk()) {
+    if (!start('drag')) return;
+    ringStartX=e.clientX;ringStartY=e.clientY;ringMoved=false;ringVoiceDone=null;
+    if(e.isTrusted){const [x,y]=toScreen(ring.position);window.conchVoice?.beginRing(x,y)}
+  } else if (nearShell(e)) {
+    // Rotating is free and does not start an answer or reserve a token.
+    state = 'orbit'; orbitLastX = e.clientX; orbitLastY = e.clientY;
+    orbitTarget.copy(orbit);
+  } else return;
+  activePointer = e.pointerId;
+  canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+addEventListener('pointermove', e => {
+  pointer.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
+  if (e.pointerId === activePointer) {
+    if (state === 'drag') {
+      if(!ringMoved&&Math.hypot(e.clientX-ringStartX,e.clientY-ringStartY)>6)ringMoved=true;
+      if(ringMoved)dragTo(e);
+    }
+    else if (state === 'orbit') {
+      const scale = 2.3 / Math.max(250,Math.min(innerWidth,innerHeight));
+      orbitTarget.y = clamp(orbitTarget.y+(e.clientX-orbitLastX)*scale,-1.08,1.08);
+      orbitTarget.x = clamp(orbitTarget.x+(e.clientY-orbitLastY)*scale,-.63,.63);
+      orbitLastX=e.clientX; orbitLastY=e.clientY;
+    }
+  }
+  if (state === 'drag' || state === 'orbit') canvas.style.cursor='grabbing';
+  else if (state === 'idle' && !document.body.classList.contains('entry-blocked'))
+    canvas.style.cursor = ((window.conchTokens.canAsk() && nearRing(e)) || nearShell(e)) ? 'grab' : '';
+  else canvas.style.cursor='';
+});
+function endPointer(e,cancelled=false) {
+  if (e.pointerId !== activePointer) return;
+  activePointer = null;
+  if (state === 'orbit') state = 'idle';
+  else if (state === 'drag') {
+    
+    if(cancelled){window.conchVoice?.cancelRing();ringVoiceDone=null;asking=false;windSpeed=3;state='wind'}
+    else{ringVoiceDone=window.conchVoice?.stopRing();release()}
+  }
+}
+canvas.addEventListener('pointerup',e=>endPointer(e));
+canvas.addEventListener('pointercancel',e=>endPointer(e,true));
+canvas.addEventListener('lostpointercapture',e=>endPointer(e,true));
+document.getElementById('ask').addEventListener('submit', e => {
+  e.preventDefault();
+  if (state === 'idle' && window.conchTokens.canAsk() && start('auto')) window.conchUiSound?.play('press', Boolean(e.isTrusted));
+});
+
+// ---------- sound ----------
+let audio;
+function windSound() {
+  const osc = new OscillatorNode(audio, { type: 'sawtooth', frequency: 38 });
+  const band = new BiquadFilterNode(audio, { type: 'bandpass', frequency: 1400, Q: 1.2 });
+  const gain = new GainNode(audio, { gain: 0.25 });
+  osc.connect(band).connect(gain).connect(audio.destination);
+  osc.frequency.linearRampToValueAtTime(26, audio.currentTime + 1.3);
+  osc.start();
+  return () => osc.stop();
+}
+window.speechSynthesis?.getVoices(); // starts the async voice load
+let speechJob = null;
+function cancelAnswerSpeech() {
+  const pending=speechJob;
+  if(!pending)return;
+  speechJob=null;
+  clearTimeout(pending.timer);
+  try{window.speechSynthesis?.cancel()}catch{}
+}
+function speak(text, onReady) {
+  const synth=window.speechSynthesis;
+  let voice;
+  try{voice=synth?.getVoices().find(x=>/^(id|in)\b/i.test(x.lang.replace('_','-')))}catch{}
+  // No Indonesian voice: remain text-only instead of reading with the wrong voice.
+  if(!voice||!window.SpeechSynthesisUtterance){onReady();return}
+  let u;
+  try{u=new window.SpeechSynthesisUtterance(text)}catch{onReady();return}
+  Object.assign(u,{voice,lang:voice.lang,rate:0.85,pitch:0.9});
+  const job={utterance:u,ready:false,timer:null};
+  speechJob=job;
+  const settle=(silent=false)=>{
+    if(speechJob!==job||job.ready)return;
+    job.ready=true;clearTimeout(job.timer);
+    if(silent){
+      // A stalled/failed utterance must not start speaking after the subtitle.
+      speechJob=null;
+      try{synth.cancel()}catch{}
+    }
+    onReady();
+  };
+  u.onstart=()=>settle();
+  u.onend=u.onerror=()=>{
+    if(speechJob!==job)return;
+    if(!job.ready)settle(true);
+    else speechJob=null;
+  };
+  job.timer=setTimeout(()=>settle(true),2500);
+  try{synth.speak(u)}catch{settle(true)}
+}
+
+// ---------- loop ----------
+function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.position.z = Math.max(9.2, 7.4 / camera.aspect); // keeps the whole shell in view on phones
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const layers = [...document.querySelectorAll('.layer')], clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  if (state === 'auto') {
+    pull.lerp(v.set(0.25, MAX_PULL + 0.1, 0), 1 - Math.exp(-6 * dt));
+    if (pull.length() >= MAX_PULL) release();
+  } else if (state === 'wind') {
+    const length = pull.length() - windSpeed * dt;
+    if (length <= REST) finish(); else pull.setLength(length);
+  }
+
+  if (!calm) {
+    look.x += (pointer.x + Math.sin(t * 0.3) * 0.25 - look.x) * (1 - Math.exp(-4 * dt));
+    look.y += (pointer.y - look.y) * (1 - Math.exp(-4 * dt));
+    for (const l of layers) l.style.transform = `translate(${-look.x * l.dataset.depth * 0.6}px, ${-look.y * l.dataset.depth * 0.3}px)`;
+  }
+  const shake = state === 'wind' && asking && !calm ? Math.sin(t * 75) * 0.012 : 0;
+  const strain = state === 'idle' || state === 'orbit' ? 0 : pull.length() - REST;
+  rig.position.set(shake, -0.35 + (calm ? 0 : Math.sin(t * 1.1) * 0.05) + strain * 0.05, 0);
+  orbit.lerp(orbitTarget,calm?1:1-Math.exp(-16*dt));
+  // Keep the subtle ambient tilt separate from the user's manual orientation.
+  const hover = state==='idle' ? 1 : 0;
+  rig.rotation.set(orbit.x + look.y*.08*hover, orbit.y + look.x*.12*hover, shake - pull.x*.06);
+
+  const dir = pull.clone().normalize();
+  ring.position.copy(socket).add(pull);
+  ring.quaternion.setFromUnitVectors(ringAxis, dir);
+  cord.position.copy(socket).addScaledVector(pull, 0.5);
+  cord.quaternion.setFromUnitVectors(up, dir);
+  cord.scale.y = pull.length() + 0.06;
+  if(window.conchVoice?.ringGestureActive()){rig.updateMatrixWorld(true);const [x,y]=toScreen(ring.position);window.conchVoice.placeRing(x,y)}
+  renderer.render(scene, camera);
+});
+</script>
+<section id="conch-entry" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+ <div class="entry-content">
+  <img class="entry-logo" src="icons/logo.webp" width="384" height="384" alt="Logo Kulit Kerang Ajaib">
+  <div class="entry-kicker">Sebuah ramalan bawah laut</div>
+  <h2 class="entry-title" id="entry-title">Puja Kerang<span>Ajaib</span></h2>
+  <div class="entry-divider" aria-hidden="true"></div>
+  <p class="entry-subtitle">Pikirkan pertanyaanmu. Kerang akan menentukan jawabannya.</p>
+  <button type="button" id="entry-start">Mulai</button>
+  <button type="button" id="entry-credits">Kredit</button>
+ </div>
+<div class="entry-credit-panel" hidden aria-labelledby="entry-credit-title"><h2 id="entry-credit-title">Kredit</h2><div class="entry-credit-line"><strong>Model 3D</strong><small>Model 3D: <a href="https://sketchfab.com/3d-models/magic-conch-shell-spongebob-fan-art-8a6fbc9fb3b041c4be4fef706654eb59">Magic conch shell Spongebob Fan Art</a> oleh <a href="https://sketchfab.com/malzman">MALZman</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cincin dipisah agar bisa ditarik</small></div><button type="button" id="entry-credit-back">Kembali</button></div>
+</section>
+<script src="entry.js"></script>
+</body>
+</html>

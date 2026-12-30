@@ -1,0 +1,25 @@
+button[aria-busy="true"]{cursor:progress;filter:saturate(.75)}
+.loading-dots{display:inline-flex;gap:.22em;margin-left:.4em;vertical-align:middle}
+.loading-dots i{width:.3em;height:.3em;border-radius:50%;background:currentColor;animation:loading-bob .9s ease-in-out infinite}
+.loading-dots i:nth-child(2){animation-delay:.12s}.loading-dots i:nth-child(3){animation-delay:.24s}
+@keyframes loading-bob{0%,60%,100%{transform:translateY(.12em);opacity:.5}30%{transform:translateY(-.22em);opacity:1}}
+
+#awards-open{display:block;margin-top:.55rem;pointer-events:auto;background:#153832ed;color:#fff3ba;border:1px solid #9bc18f;border-radius:.7rem;padding:.6rem .8rem .45rem;font-size:.85rem;line-height:1.1}
+#awards-open:hover{background:#24574b}
+.award-star{flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;padding-top:.1rem;border-radius:50%;border:2px solid #14181a;background:#f5d327;color:#14181a;font-size:1.25rem;line-height:1}
+#award-toast{display:none;position:fixed;inset:1.25rem 1.5rem auto auto;margin:0;width:max-content;max-width:calc(100vw - 2rem);align-items:center;gap:.75rem;padding:.65rem 1.1rem .65rem .7rem;border:3px solid #14181a;border-radius:1.1rem;background:#f8f1d7;color:#14181a;font:inherit;line-height:1.15;text-align:left;pointer-events:none;z-index:40}
+#award-toast.show{display:flex;animation:award-in .4s cubic-bezier(.2,.9,.25,1)}
+#award-toast small{display:block;color:#4a5148;text-shadow:none;text-align:left}
+#award-toast b{font-weight:900}
+@keyframes award-in{from{opacity:0;transform:translateY(-16px)}}
+#awards{width:min(92vw,480px);max-height:min(90dvh,680px);margin:auto;padding:1.3rem 1.4rem;overflow:auto;border:2px solid #9db99b;border-radius:22px;background:#203c35;color:#f4edda;box-shadow:0 16px 72px #081c16a8;scrollbar-color:#819d7d #243c34}
+#awards::backdrop{background:#0e2824a8;backdrop-filter:blur(5px)}
+#awards h2{font-size:2rem;line-height:1;color:#ffe18a}
+#awards-count{margin:.4rem 0 .9rem;font-size:.9rem;color:#c8d9c5}
+#awards ul{list-style:none;padding:0;display:grid;gap:.9rem}
+#awards li{display:flex;align-items:center;gap:.8rem;line-height:1.25}
+#awards li small{display:block;font-size:.85rem;color:#d3dfcc;text-shadow:none;text-align:left}
+#awards li:not(.got) .award-star{background:#4d5952;color:#d6ddcf}
+#awards li:not(.got) b{color:#b9c7b5}
+@media(max-width:600px){#award-toast{inset:.8rem 1rem auto}}
+@media(prefers-reduced-motion:reduce){.loading-dots i,#award-toast.show{animation:none}}
